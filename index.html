@@ -554,7 +554,7 @@ tr:hover td{background:#F7FAF8;}
           <div>
             <label>Regras que Salvam Vidas</label>
             <input type="number" id="regras-salvas" min="0" max="8" value="0" oninput="calcPreview()">
-            <div style="font-size:11px;color:var(--muted);margin-top:3px">+1 ponto por regra, máx +5 pts</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">+1 ponto por regra, máx +5 pts — não vale no mês com acidente/incidente</div>
           </div>
         </div>
         <div id="ajuste-preview" style="font-size:13px;color:var(--muted);margin-top:8px;font-family:'Open Sans',sans-serif;"></div>
@@ -2546,13 +2546,13 @@ function calcAjuste(eventos, regras){
   const p = {iap:-5, asa:-10, aca:-15, fatalidade:-30};
   let deflator = 0;
   for(const ev of eventos) deflator += (p[ev.classe]??0);
-  return deflator + Math.min(parseInt(regras)||0, 5);
+  return deflator; // com acidente/incidente no mês a gerência não ganha o bônus das Regras que Salvam Vidas
 }
 
 // Legado: tipo string único (compatibilidade leitura banco)
 function calcAjusteLegacy(tipo, regras){
   const p={nenhum:5,iap:-5,asa:-10,aca:-15,fatalidade:-30};
-  return(p[tipo]??0)+Math.min(parseInt(regras)||0,5);
+  return(p[tipo]??0)+((!tipo||tipo==='nenhum')?Math.min(parseInt(regras)||0,5):0);
 }
 function calcPontGer(itens,inds){
   let tp=0,tpo=0;
@@ -2676,7 +2676,7 @@ function renderDashTable(){
       }).join(' + ');
     }
     const regras=l.regras_salvas||0;
-    if(regras>0) deflatorHTML+=' <span style="color:#07583C;font-weight:600">+ Regras: +'+Math.min(regras,5)+'</span>';
+    if(regras>0) deflatorHTML+=eventos.length===0?' <span style="color:#07583C;font-weight:600">+ Regras: +'+Math.min(regras,5)+'</span>':' <span style="color:#888">(Regras: sem bônus — houve acidente/incidente)</span>';
 
     const ajCor=aj>=0?'#07583C':'#DF4636';
 
@@ -2912,7 +2912,7 @@ async function calcPreview(){
   const regras=parseInt(document.getElementById('regras-salvas')?.value)||0;
   const aj=calcAjuste(_eventos,regras);
   const apEl=document.getElementById('ajuste-preview');
-  if(apEl){const p2=[];if(_eventos.length===0){p2.push('<span style="color:#07583C">+5 sem acidente/incidente</span>');}else{const pL={iap:'-5 IAP',asa:'-10 ASA',aca:'-15 ACA',fatalidade:'-30 Fatalidade'};_eventos.forEach(ev=>{const c2=ev.classe==='iap'?'var(--yellow)':'var(--red)';p2.push('<span style="color:'+c2+'">'+(ev.tipo==='incidente'?'Inc.':'Acid.')+' '+(pL[ev.classe]||ev.classe)+'</span>');});}if(regras>0)p2.push('<span style="color:#07583C">+'+Math.min(regras,5)+' regras</span>');apEl.innerHTML='Ajuste: '+p2.join(' · ')+' = <b style="color:'+(aj>=0?'#07583C':'var(--red)')+'">'+(aj>0?'+':'')+aj+' pts</b>';}
+  if(apEl){const p2=[];if(_eventos.length===0){p2.push('<span style="color:#07583C">+5 sem acidente/incidente</span>');}else{const pL={iap:'-5 IAP',asa:'-10 ASA',aca:'-15 ACA',fatalidade:'-30 Fatalidade'};_eventos.forEach(ev=>{const c2=ev.classe==='iap'?'var(--yellow)':'var(--red)';p2.push('<span style="color:'+c2+'">'+(ev.tipo==='incidente'?'Inc.':'Acid.')+' '+(pL[ev.classe]||ev.classe)+'</span>');});}if(regras>0)p2.push(_eventos.length===0?'<span style="color:#07583C">+'+Math.min(regras,5)+' regras</span>':'<span style="color:#888">regras sem bônus (houve acidente/incidente)</span>');apEl.innerHTML='Ajuste: '+p2.join(' · ')+' = <b style="color:'+(aj>=0?'#07583C':'var(--red)')+'">'+(aj>0?'+':'')+aj+' pts</b>';}
   const base=calcIndice(pg,null,aud,0);
   const final=calcIndice(pg,null,aud,aj);
   // Garante que a prévia aparece
@@ -4183,9 +4183,10 @@ function gerarDetalheHTML(lanc, itens, pendencias){
     }
   }
   if(regras > 0){
+    var semBonusRSV = eventos.length > 0;
     h += '<tr><td style="padding:8px 12px">🛡️ Regras que Salvam Vidas</td>';
-    h += '<td style="padding:8px 12px;text-align:center;color:#888">'+regras+' regra(s)</td>';
-    h += '<td style="padding:8px 12px;font-weight:700;color:#07583C;text-align:right">+'+Math.min(regras,5)+' pts</td></tr>';
+    h += '<td style="padding:8px 12px;text-align:center;color:#888">'+regras+' regra(s)'+(semBonusRSV?' — sem bônus (acidente/incidente no mês)':'')+'</td>';
+    h += '<td style="padding:8px 12px;font-weight:700;color:'+(semBonusRSV?'#888':'#07583C')+';text-align:right">'+(semBonusRSV?'0':'+'+Math.min(regras,5))+' pts</td></tr>';
   }
   h += '<tr style="background:#f0f9f0"><td colspan="2" style="padding:8px 12px;font-size:13px;font-weight:700;color:#07583C">Total Ajuste</td>';
   h += '<td style="padding:8px 12px;font-size:15px;font-weight:800;text-align:right;color:'+ajCor+'">'+(aj>0?'+':'')+aj+' pts</td></tr>';

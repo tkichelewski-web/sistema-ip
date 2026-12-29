@@ -236,6 +236,11 @@ tr:hover td{background:#F7FAF8;}
 @media(max-width:1100px){#acum-resumo-clean{grid-template-columns:1fr!important;}}
 @media(max-width:768px){.tabs{top:0;position:static;}#tab-indicadores.tab::before{display:none;}}
 </style>
+<script>
+// Texto vindo do banco ou de planilha nunca entra cru no HTML; link só abre se for https.
+function escH(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function linkSeguro(u){u=String(u??'').trim();return /^https:\/\//i.test(u)?escH(u):'#'}
+</script>
 </head>
 <body>
 
@@ -1097,7 +1102,7 @@ async function carregarSafras() {
 }
 
 function preencherSelectsSafra() {
-  const opts = safrasData.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+  const opts = safrasData.map(s => `<option value="${s.id}">${escH(s.nome)}</option>`).join('');
   ['dash-safra','acum-safra','l-safra','hist-safra'].forEach(id => {
     const el = document.getElementById(id);
     if(el) { el.innerHTML = '<option value="">— Selecione —</option>' + opts; }
@@ -1116,7 +1121,7 @@ function preencherMesesDash(safraId) {
   if(!ml) return;
   if(!safra) { ml.innerHTML = '<option value="">—</option>'; return; }
   ml.innerHTML = '<option value="">— Selecione mês —</option>' + getMesesSafra(safra).map(m =>
-    `<option value="${m.val}">${m.nome}</option>`
+    `<option value="${m.val}">${escH(m.nome)}</option>`
   ).join('');
   // Auto-seleciona mês atual
   const now = new Date();
@@ -1130,7 +1135,7 @@ function preencherMesesLancar(safraId) {
   if(!ml) return;
   if(!safra) { ml.innerHTML = '<option value="">— Selecione a safra primeiro —</option>'; return; }
   ml.innerHTML = '<option value="">— Selecione —</option>' + getMesesSafra(safra).map(m =>
-    `<option value="${m.val}">${m.nome}</option>`
+    `<option value="${m.val}">${escH(m.nome)}</option>`
   ).join('');
 }
 
@@ -1158,7 +1163,7 @@ async function carregarAcumulado() {
   const adEl = document.getElementById('acum-dir');
   if(adEl) {
     const dirs = [...new Map(acumAllData.map(l => [l.gerencias?.diretoria_id, l.gerencias?.diretorias?.nome])).entries()];
-    adEl.innerHTML = '<option value="">Todas as Diretorias</option>' + dirs.map(([id,n]) => `<option value="${id}">${n}</option>`).join('');
+    adEl.innerHTML = '<option value="">Todas as Diretorias</option>' + dirs.map(([id,n]) => `<option value="${id}">${escH(n)}</option>`).join('');
   }
   // Preenche filtro gerência acumulado
   filtrarGerenciasAcum();
@@ -1167,7 +1172,7 @@ async function carregarAcumulado() {
   const amEl = document.getElementById('acum-mes');
   if(amEl && safraObj) {
     const mesesDisp = getMesesSafra(safraObj).filter(m => acumAllData.some(l => l.mes === m.val) && !mesEhFuturo(m.val));
-    amEl.innerHTML = '<option value="">Todos os Meses</option>' + mesesDisp.map(m => `<option value="${m.val}">${m.nome}</option>`).join('');
+    amEl.innerHTML = '<option value="">Todos os Meses</option>' + mesesDisp.map(m => `<option value="${m.val}">${escH(m.nome)}</option>`).join('');
   }
   renderStatusFechamentoAcum();
   renderAcumTable();
@@ -1338,9 +1343,9 @@ function renderAcumTable() {
                + '<td class="acum-cell mono" style="background:#f0f9f0;font-weight:700;color:'+(acum!=null?getColor(acum):'var(--muted)')+'">'+( acum!=null?acum.toFixed(1):'—')+'</td>';
         }).join('');
     return '<tr>'
-      + '<td><b>'+g.nome+'</b></td>'
+      + '<td><b>'+escH(g.nome)+'</b></td>'
       + '<td style="white-space:nowrap">'+uniTag(g.uni)+'</td>'
-      + '<td style="font-size:11px;color:var(--muted)">'+g.dir+'</td>'
+      + '<td style="font-size:11px;color:var(--muted)">'+escH(g.dir)+'</td>'
       + cells
       + '</tr>';
   }).join('');
@@ -1377,7 +1382,7 @@ function renderAcumTable() {
   if(dtEl) dtEl.innerHTML = !dirsClean.length ? '<div class="empty-msg" style="padding:20px;text-align:center;color:var(--muted)">Sem dados.</div>' :
     '<table><thead><tr><th>Diretoria</th><th>IP Mensal Médio</th><th>IP Acumulado Médio</th></tr></thead><tbody>'
     + dirsClean.map(d =>
-        '<tr><td><b>'+d.nome+'</b></td>'
+        '<tr><td><b>'+escH(d.nome)+'</b></td>'
         + '<td class="ip-val" style="color:'+(d.mensal!=null?getColor(d.mensal):'var(--muted)')+'">'+(d.mensal!=null?d.mensal.toFixed(1):'—')+'</td>'
         + '<td class="ip-val" style="color:var(--muted);font-weight:700">'+(d.acumulado!=null?d.acumulado.toFixed(1):'—')+'</td></tr>'
       ).join('')
@@ -1406,7 +1411,7 @@ function renderAcumTable() {
     ? '<div class="empty-msg" style="padding:20px;text-align:center;color:var(--muted)">Nenhuma gerência aparece nas duas unidades.</div>'
     : '<table><thead><tr><th>Gerência</th><th>JB</th><th>PB</th><th>Consolidado</th></tr></thead><tbody>'
       + consolidadoClean.map(c =>
-          '<tr><td><b>'+c.nome+'</b></td>'
+          '<tr><td><b>'+escH(c.nome)+'</b></td>'
           + '<td class="mono" style="color:var(--muted)">'+(c.jb!=null?c.jb.toFixed(1):'—')+'</td>'
           + '<td class="mono" style="color:var(--muted)">'+(c.pb!=null?c.pb.toFixed(1):'—')+'</td>'
           + '<td class="ip-val" style="color:'+(c.cons!=null?getColor(c.cons):'var(--muted)')+'">'+(c.cons!=null?c.cons.toFixed(1):'—')+'</td></tr>'
@@ -1440,7 +1445,7 @@ function renderAcumTable() {
             return '<td class="mono" style="color:'+(mensal!=null?getColor(mensal):'var(--muted)')+'">'+(mensal!=null?mensal.toFixed(1):'—')+'</td>'
                  + '<td class="acum-cell mono" style="background:#f0f9f0;font-weight:700;color:'+(acum!=null?getColor(acum):'var(--muted)')+'">'+(acum!=null?acum.toFixed(1):'—')+'</td>';
           }).join('');
-      return '<tr><td><b>'+d.nome+'</b></td><td class="mono" style="color:var(--muted);text-align:center">'+d.nGer+'</td>'+cells+'</tr>';
+      return '<tr><td><b>'+escH(d.nome)+'</b></td><td class="mono" style="color:var(--muted);text-align:center">'+d.nGer+'</td>'+cells+'</tr>';
     };
     // Linha final: USA (todas as diretorias juntas = média das gerências)
     const usa = { nome: 'USA — média de todas as gerências', ls: baseSemFiltroMes, nGer: new Set(baseSemFiltroMes.map(l => l.gerencia_id)).size };
@@ -1553,9 +1558,9 @@ function renderEvolucaoAcumuladaLimpa() {
       return `<td class="ip-val" style="color:${acum != null ? getColor(acum) : 'var(--muted)'}">${acum != null ? acum.toFixed(1) : '—'}</td>`;
     }).join('');
     return `<tr>
-      <td><b>${g.nome}</b></td>
+      <td><b>${escH(g.nome)}</b></td>
       <td style="white-space:nowrap">${uniTag(g.uni)}</td>
-      <td style="font-size:11px;color:var(--muted)">${g.dir}</td>
+      <td style="font-size:11px;color:var(--muted)">${escH(g.dir)}</td>
       ${cells}
     </tr>`;
   }).join('');
@@ -1992,7 +1997,7 @@ async function carregarConfigForm() {
   // Auditoria por unidade
   const audSafra = el('aud-safra');
   if(audSafra) {
-    audSafra.innerHTML = safrasData.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+    audSafra.innerHTML = safrasData.map(s => `<option value="${s.id}">${escH(s.nome)}</option>`).join('');
     if(safrasData.length) audSafra.value = safrasData[0].id;
   }
   carregarAuditorias();
@@ -2001,7 +2006,7 @@ async function carregarConfigForm() {
   const slEl = el('safra-lista');
   if(slEl) slEl.innerHTML = safrasData.map(s => `
     <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
-      <span style="flex:1;font-size:13px"><b>${s.nome}</b> <span style="font-size:11px;color:var(--muted)">${s.ano_ini}–${s.ano_fim}</span></span>
+      <span style="flex:1;font-size:13px"><b>${escH(s.nome)}</b> <span style="font-size:11px;color:var(--muted)">${s.ano_ini}–${s.ano_fim}</span></span>
       <button class="btn btn-danger" style="padding:3px 10px;font-size:11px" onclick="desativarSafra(${s.id})">✕</button>
     </div>`).join('');
 }
@@ -2101,30 +2106,30 @@ function preencherForms(){
   // sel-safra (lançar dados)
   const ss=document.getElementById('sel-safra');
   if(ss){
-    ss.innerHTML='<option value="">— Selecione —</option>'+safrasData.map(s=>`<option value="${s.id}">${s.nome}</option>`).join('');
+    ss.innerHTML='<option value="">— Selecione —</option>'+safrasData.map(s=>`<option value="${s.id}">${escH(s.nome)}</option>`).join('');
     if(safrasData.length) ss.value=safrasData[0].id;
     onSafraLancarChange();
   }
   // sel-diretoria
   const sd=document.getElementById('sel-diretoria');
-  if(sd){sd.innerHTML='<option value="">— Selecione —</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${d.nome}</option>`).join('');}
+  if(sd){sd.innerHTML='<option value="">— Selecione —</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${escH(d.nome)}</option>`).join('');}
   // dash filtro
   const fd=document.getElementById('dash-filtro-dir');
-  if(fd){fd.innerHTML='<option value="">Todas as Diretorias</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${d.nome}</option>`).join('');}
+  if(fd){fd.innerHTML='<option value="">Todas as Diretorias</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${escH(d.nome)}</option>`).join('');}
   // inicia multi-select gerência
   _dashGerSelecionadas.clear();
   filtrarListaGerDash();
   // ger form
   const gd=document.getElementById('ger-diretoria');
-  if(gd){gd.innerHTML='<option value="">— Selecione —</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${d.nome}</option>`).join('');}
+  if(gd){gd.innerHTML='<option value="">— Selecione —</option>'+estrutura.diretorias.map(d=>`<option value="${d.id}">${escH(d.nome)}</option>`).join('');}
   const gu=document.getElementById('ger-unidade');
-  if(gu){gu.innerHTML='<option value="">— Selecione —</option>'+estrutura.unidades.map(u=>`<option value="${u.id}">${u.nome}</option>`).join('');}
+  if(gu){gu.innerHTML='<option value="">— Selecione —</option>'+estrutura.unidades.map(u=>`<option value="${u.id}">${escH(u.nome)}</option>`).join('');}
   // usr gerencia
   const ug=document.getElementById('usr-gerencia');
-  if(ug){ug.innerHTML='<option value="">— Selecione —</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${g.nome}${g.unidades?' ('+g.unidades.nome+')':''}</option>`).join('');}
+  if(ug){ug.innerHTML='<option value="">— Selecione —</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${escH(g.nome)}${g.unidades?' ('+escH(g.unidades.nome)+')':''}</option>`).join('');}
   // hist gerencia
   const hg=document.getElementById('hist-gerencia');
-  if(hg){hg.innerHTML='<option value="">Todas as Gerências</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${g.nome}</option>`).join('');}
+  if(hg){hg.innerHTML='<option value="">Todas as Gerências</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${escH(g.nome)}</option>`).join('');}
 }
 
 
@@ -2272,14 +2277,14 @@ function filtrarGerenciasAcum(){
   const ag=document.getElementById('acum-ger');
   if(!ag)return;
   const gers=dirId?estrutura.gerencias.filter(g=>g.diretoria_id===dirId):estrutura.gerencias;
-  ag.innerHTML='<option value="">Todas as Gerências</option>'+gers.map(g=>`<option value="${g.id}">${g.nome}${g.unidades?' ('+g.unidades.nome+')':''}</option>`).join('');
+  ag.innerHTML='<option value="">Todas as Gerências</option>'+gers.map(g=>`<option value="${g.id}">${escH(g.nome)}${g.unidades?' ('+escH(g.unidades.nome)+')':''}</option>`).join('');
 }
 
 function filtrarGerencias(){
   const dirId=parseInt(document.getElementById('sel-diretoria')?.value)||0;
   const gers=dirId?estrutura.gerencias.filter(g=>g.diretoria_id===dirId):[];
   const sg=document.getElementById('sel-gerencia');
-  if(sg){sg.innerHTML='<option value="">— Selecione —</option>'+gers.map(g=>`<option value="${g.id}" data-uni="${g.unidade_id}">${g.nome}${g.unidades?' — '+g.unidades.nome:''}</option>`).join('');}
+  if(sg){sg.innerHTML='<option value="">— Selecione —</option>'+gers.map(g=>`<option value="${g.id}" data-uni="${g.unidade_id}">${escH(g.nome)}${g.unidades?' — '+g.unidades.nome:''}</option>`).join('');}
   calcPreview();
 }
 
@@ -2354,7 +2359,7 @@ function renderStatusEvidencia(indId){
       +'<button type="button" onclick="removerEvidenciaPendente('+indId+')" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:10px">✕</button>';
   } else if(exist){
     wrap.innerHTML=btnAnexar
-      +'<a href="'+exist.url+'" target="_blank" style="font-size:10px;color:#07583C;text-decoration:underline">📄 '+exist.nome+'</a>'
+      +'<a href="'+exist.url+'" target="_blank" style="font-size:10px;color:#07583C;text-decoration:underline">📄 '+escH(exist.nome)+'</a>'
       +'<button type="button" onclick="marcarRemoverEvidenciaExistente('+indId+')" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:10px">✕</button>';
   } else {
     wrap.innerHTML=btnAnexar;
@@ -2738,11 +2743,11 @@ function renderDashTable(){
           <button id="calc-btn-${l.id}" onclick="toggleCalculo(${l.id})"
             style="width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--muted);"
             title="Ver cálculo">▼</button>
-          <b class="ger-link" onclick="verDetalheGerencia(${l.id||0})" title="Ver detalhes completos">${l.gerencias?.nome||'—'}</b>
+          <b class="ger-link" onclick="verDetalheGerencia(${l.id||0})" title="Ver detalhes completos">${escH(l.gerencias?.nome||'—')}</b>
         </div>
       </td>
       <td style="white-space:nowrap">${uniTag(l.gerencias?.unidades?.nome)}</td>
-      <td style="font-size:12px;color:var(--muted)">${l.gerencias?.diretorias?.nome||'—'}</td>
+      <td style="font-size:12px;color:var(--muted)">${escH(l.gerencias?.diretorias?.nome||'—')}</td>
       <td class="mono">${pg.toFixed(1)}</td>
       <td class="mono">${md!=null?md.toFixed(1):'—'}</td>
       <td class="mono">${aud.toFixed(1)}</td>
@@ -2773,7 +2778,7 @@ function renderRanking(){
   if(rgEl)rgEl.innerHTML=sorted.map((l,i)=>{
     const v=l.indice_prevencao||0,cor=getColor(v);
     return`<div class="rank-row"><div class="rank-num ${medals[i]||''}">${i+1}</div>
-      <div class="rank-info"><div class="rank-name">${l.gerencias?.nome||'—'}</div><div class="rank-sub">${l.gerencias?.diretorias?.nome||''} · ${l.gerencias?.unidades?.nome||''}</div></div>
+      <div class="rank-info"><div class="rank-name">${escH(l.gerencias?.nome||'—')}</div><div class="rank-sub">${escH(l.gerencias?.diretorias?.nome||'')} · ${escH(l.gerencias?.unidades?.nome||'')}</div></div>
       <div class="rank-score" style="color:${cor}">${v.toFixed(1)}</div>
       <div style="width:90px"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(v,100)}%;background:${cor}"></div></div></div></div>`;
   }).join('');
@@ -2781,7 +2786,7 @@ function renderRanking(){
   for(const l of dashData){const k=l.gerencias?.diretoria_id,n=l.gerencias?.diretorias?.nome;if(!k)continue;if(!dirMap[k])dirMap[k]={nome:n,vals:[]};dirMap[k].vals.push(l.indice_prevencao||0);}
   const dirs=Object.values(dirMap).map(d=>({nome:d.nome,media:d.vals.reduce((a,b)=>a+b,0)/d.vals.length})).sort((a,b)=>b.media-a.media);
   const rdEl=document.getElementById('rank-diretorias');
-  if(rdEl)rdEl.innerHTML=dirs.map((d,i)=>{const cor=getColor(d.media);return`<div class="rank-row"><div class="rank-num ${medals[i]||''}">${i+1}</div><div class="rank-info"><div class="rank-name">${d.nome}</div></div><div class="rank-score" style="color:${cor}">${d.media.toFixed(1)}</div><div style="width:90px"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(d.media,100)}%;background:${cor}"></div></div></div></div>`;}).join('');
+  if(rdEl)rdEl.innerHTML=dirs.map((d,i)=>{const cor=getColor(d.media);return`<div class="rank-row"><div class="rank-num ${medals[i]||''}">${i+1}</div><div class="rank-info"><div class="rank-name">${escH(d.nome)}</div></div><div class="rank-score" style="color:${cor}">${d.media.toFixed(1)}</div><div style="width:90px"><div class="bar-wrap"><div class="bar-fill" style="width:${Math.min(d.media,100)}%;background:${cor}"></div></div></div></div>`;}).join('');
 }
 
 // ── LANÇAR ────────────────────────────────────────────────────
@@ -2803,8 +2808,8 @@ function montarHTMLIndicadoresAgrupados(indsGer){
       :tipo==='nota'
       ?'<td colspan="2"><input type="number" id="nota_'+ind.id+'" min="0" max="100" placeholder="0–100" oninput="calcPreview()" style="padding:4px 7px;font-size:12px;width:100%;box-sizing:border-box"></td>'
       :'<td colspan="2"><select id="bin_'+ind.id+'" onchange="calcPreview()" style="padding:4px 7px;font-size:12px;width:100%;box-sizing:border-box"><option value="">—</option><option value="sim">✓ Sim</option><option value="nao">✗ Não</option></select></td>';
-    return '<tr data-ind-nome="'+ind.nome+'">'
-      +'<td><b>'+ind.nome+'</b></td>'
+    return '<tr data-ind-nome="'+escH(ind.nome)+'">'
+      +'<td><b>'+escH(ind.nome)+'</b></td>'
       +'<td>'+tipoTag+'</td>'
       +'<td class="mono">'+ind.peso+'%</td>'
       +valorCols
@@ -2874,7 +2879,7 @@ async function renderIndTable(){
   const filtroSel=document.getElementById('filtro-indicador');
   if(filtroSel){
     const va=filtroSel.value;
-    filtroSel.innerHTML='<option value="">Todos os indicadores</option>'+indsGer.map(ind=>'<option value="'+ind.nome+'">'+ind.nome+'</option>').join('');
+    filtroSel.innerHTML='<option value="">Todos os indicadores</option>'+indsGer.map(ind=>'<option value="'+escH(ind.nome)+'">'+escH(ind.nome)+'</option>').join('');
     if(va&&filtroSel.querySelector('option[value="'+va+'"]'))filtroSel.value=va;
   }
 }
@@ -3185,11 +3190,11 @@ async function carregarHistorico(){
   </tr></thead><tbody>${data.map(l=>{
     const idx=l.indice_prevencao||0,st=getStatus(idx),cor=getColor(idx);
     return`<tr>
-      <td style="font-size:11px">${l.safras?.nome||'—'}</td>
+      <td style="font-size:11px">${escH(l.safras?.nome||'—')}</td>
       <td class="mono">${l.mes||l.periodo||'—'}</td>
-      <td><b style="cursor:pointer;color:#07583C;text-decoration:underline dotted" onclick="verDetalheGerencia(${l.id||0})" title="Ver detalhes">${l.gerencias?.nome||'—'}</b></td>
-      <td style="font-size:11px;color:var(--muted)">${l.gerencias?.diretorias?.nome||'—'}</td>
-      <td style="font-size:11px;color:var(--blue)">${l.gerencias?.unidades?.nome||'—'}</td>
+      <td><b style="cursor:pointer;color:#07583C;text-decoration:underline dotted" onclick="verDetalheGerencia(${l.id||0})" title="Ver detalhes">${escH(l.gerencias?.nome||'—')}</b></td>
+      <td style="font-size:11px;color:var(--muted)">${escH(l.gerencias?.diretorias?.nome||'—')}</td>
+      <td style="font-size:11px;color:var(--blue)">${escH(l.gerencias?.unidades?.nome||'—')}</td>
       <td class="mono">${(l.pontuacao_gerencia||0).toFixed(1)}</td>
       <td class="mono">${(l.nota_auditoria||0).toFixed(1)}</td>
       <td style="font-size:12px">${formatEventos(l.tipo_acidente)}</td>
@@ -3197,10 +3202,10 @@ async function carregarHistorico(){
       <td class="mono" style="font-weight:800;color:${cor}">${idx.toFixed(1)}</td>
       <td><span class="badge ${st.cls}">${st.label}</span></td>
       <td style="font-size:11px;color:var(--muted);white-space:nowrap">${l.atualizado_em?new Date(l.atualizado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}</td>
-      <td style="font-size:11px;color:var(--muted)">${l.usuarios?.nome||'—'}</td>
+      <td style="font-size:11px;color:var(--muted)">${escH(l.usuarios?.nome||'—')}</td>
       <td><div style="display:flex;gap:5px">
         <button class="btn btn-secondary btn-sm" onclick="editarLancamento(${l.id})">✏️ Editar</button>
-        ${usuario.perfil==='admin'?`<button class="btn btn-danger btn-sm" onclick="apagarLancamento(${l.id},'${(l.gerencias?.nome||'').replace(/'/g,'')}','${l.mes||l.periodo||''}')">🗑️</button>`:''}
+        ${usuario.perfil==='admin'?`<button class="btn btn-danger btn-sm" onclick="apagarLancamento(${l.id},'${escH((l.gerencias?.nome||'').replace(/[\\']/g,''))}','${l.mes||l.periodo||''}')">🗑️</button>`:''}
       </div></td>
     </tr>`;
   }).join('')}</tbody></table></div>`;
@@ -3352,7 +3357,7 @@ async function renderIndicadores(){
       const tipo=ind.tipo==='previsto_realizado'?'Prev×Real':ind.tipo==='nota'?'Nota':'Sim/Não';
       html+='<tr style="border-bottom:1px solid #e0f0e8">';
       html+='<td style="padding:8px 12px;font-size:12px;color:var(--muted);font-family:Open Sans,sans-serif">'+(i+1)+'</td>';
-      html+='<td style="padding:8px 12px;font-size:13px"><b>'+ind.nome+'</b></td>';
+      html+='<td style="padding:8px 12px;font-size:13px"><b>'+escH(ind.nome)+'</b></td>';
       html+='<td style="padding:8px 12px;font-size:12px;color:var(--muted)">'+tipo+'</td>';
       html+='<td style="padding:8px 12px;font-size:12px;color:var(--muted)">'+(ind.fonte||'—')+'</td>';
       html+='<td style="padding:8px 12px"><div class="flex-row"><button class="btn btn-secondary btn-sm" onclick="abrirEditInd('+ind.id+')">✏️ Editar</button><button class="btn btn-danger btn-sm" onclick="desativarIndicador('+ind.id+')">✕</button></div></td>';
@@ -3409,7 +3414,7 @@ async function abrirModalIG(gerId,gerNome){
   modalIGGerId=gerId;
   const el=document.getElementById('modal-ig-nome');if(el)el.textContent=gerNome;
   const ms=document.getElementById('modal-ig-safra');
-  if(ms){ms.innerHTML=safrasData.map(s=>`<option value="${s.id}">${s.nome}</option>`).join('');if(safrasData.length)ms.value=safrasData[0].id;}
+  if(ms){ms.innerHTML=safrasData.map(s=>`<option value="${s.id}">${escH(s.nome)}</option>`).join('');if(safrasData.length)ms.value=safrasData[0].id;}
   document.getElementById('modal-ig').classList.add('show');
   await carregarModalIG();
 }
@@ -3436,7 +3441,7 @@ async function carregarModalIG(){
       const tipoLabel=ind.tipo==='previsto_realizado'?'Prev×Real':ind.tipo==='nota'?'Nota':'Sim/Não';
       rows+='<tr style="border-bottom:1px solid var(--border)">';
       rows+='<td style="padding:8px 12px;text-align:center"><input type="checkbox" id="ig-ck-'+ind.id+'" '+(cfg.ativo?'checked':'')+' style="width:auto;accent-color:#07583C" onchange="calcSomaIG()"></td>';
-      rows+='<td style="padding:8px 12px;font-size:13px"><b>'+ind.nome+'</b></td>';
+      rows+='<td style="padding:8px 12px;font-size:13px"><b>'+escH(ind.nome)+'</b></td>';
       rows+='<td style="padding:8px 12px;font-size:12px;color:var(--muted)">'+tipoLabel+'</td>';
       rows+='<td style="padding:8px 12px"><input type="number" id="ig-peso-'+ind.id+'" value="'+(cfg.peso||0)+'" min="0" max="100" step="1" oninput="calcSomaIG()" style="width:70px;padding:4px 7px;font-size:12px"> <span style="font-size:11px;color:var(--muted)">%</span></td>';
       rows+='</tr>';
@@ -3472,16 +3477,16 @@ async function salvarIndGer(){
 async function renderGerencias(){
   await carregarEstrutura();preencherForms();
   const dlEl=document.getElementById('dir-lista');
-  if(dlEl)dlEl.innerHTML=estrutura.diretorias.map(d=>`<div class="flex-row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="flex:1;font-size:13px">${d.nome}</span><button class="btn btn-danger btn-sm" onclick="desativarDir(${d.id})">✕</button></div>`).join('');
+  if(dlEl)dlEl.innerHTML=estrutura.diretorias.map(d=>`<div class="flex-row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="flex:1;font-size:13px">${escH(d.nome)}</span><button class="btn btn-danger btn-sm" onclick="desativarDir(${d.id})">✕</button></div>`).join('');
   const ulEl=document.getElementById('uni-lista');
-  if(ulEl)ulEl.innerHTML=estrutura.unidades.map(u=>`<div class="flex-row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="flex:1;font-size:13px">${u.nome}</span><button class="btn btn-danger btn-sm" onclick="desativarUni(${u.id})">✕</button></div>`).join('');
-  const egd=document.getElementById('edit-ger-dir');if(egd)egd.innerHTML=estrutura.diretorias.map(d=>`<option value="${d.id}">${d.nome}</option>`).join('');
-  const egu=document.getElementById('edit-ger-uni');if(egu)egu.innerHTML=estrutura.unidades.map(u=>`<option value="${u.id}">${u.nome}</option>`).join('');
+  if(ulEl)ulEl.innerHTML=estrutura.unidades.map(u=>`<div class="flex-row" style="padding:6px 0;border-bottom:1px solid var(--border)"><span style="flex:1;font-size:13px">${escH(u.nome)}</span><button class="btn btn-danger btn-sm" onclick="desativarUni(${u.id})">✕</button></div>`).join('');
+  const egd=document.getElementById('edit-ger-dir');if(egd)egd.innerHTML=estrutura.diretorias.map(d=>`<option value="${d.id}">${escH(d.nome)}</option>`).join('');
+  const egu=document.getElementById('edit-ger-uni');if(egu)egu.innerHTML=estrutura.unidades.map(u=>`<option value="${u.id}">${escH(u.nome)}</option>`).join('');
   const glEl=document.getElementById('ger-lista');
   if(glEl)glEl.innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th>Gerência</th><th>Diretoria</th><th>Unidade</th><th>Ações</th></tr></thead><tbody>${estrutura.gerencias.map(g=>`<tr>
-    <td><b>${g.nome}</b></td>
-    <td style="font-size:12px;color:var(--muted)">${g.diretorias?.nome||'—'}</td>
-    <td style="font-size:12px;color:var(--blue)">${g.unidades?.nome||'—'}</td>
+    <td><b>${escH(g.nome)}</b></td>
+    <td style="font-size:12px;color:var(--muted)">${escH(g.diretorias?.nome||'—')}</td>
+    <td style="font-size:12px;color:var(--blue)">${escH(g.unidades?.nome||'—')}</td>
     <td><div class="flex-row">
       <button class="btn btn-secondary btn-sm" onclick="abrirModalIGById(${g.id})">⚙️ Indicadores</button>
       <button class="btn btn-secondary btn-sm" onclick="abrirEditGer(${g.id})">✏️ Editar</button>
@@ -3565,7 +3570,7 @@ function abrirEdicaoUsuario(tipo,chave){
   $('edit-usr-tipo').value=tipo; $('edit-usr-id').value=tipo==='u'?u.id:u.email;
   $('edit-usr-nome').value=u.nome||''; $('edit-usr-email').value=u.email||'';
   $('edit-usr-perfil').value=u.perfil||'gerencia';
-  $('edit-usr-ger').innerHTML='<option value="">— Selecione —</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${g.nome}${g.unidades?.nome?' ('+g.unidades.nome+')':''}</option>`).join('');
+  $('edit-usr-ger').innerHTML='<option value="">— Selecione —</option>'+estrutura.gerencias.map(g=>`<option value="${g.id}">${escH(g.nome)}${g.unidades?.nome?' ('+escH(g.unidades.nome)+')':''}</option>`).join('');
   $('edit-usr-ger').value=u.gerencia_id||'';
   $('edit-usr-ger-wrap').style.display=$('edit-usr-perfil').value==='gerencia'?'':'none';
   $('modal-usr').classList.add('show');
@@ -3617,14 +3622,14 @@ async function carregarConfigForm(){
   if(el('cfg-meta'))el('cfg-meta').value=config.faixa_meta||90;
   calcSomaPesos();
   const audSafra=el('aud-safra');
-  if(audSafra){audSafra.innerHTML=safrasData.map(s=>`<option value="${s.id}">${s.nome}</option>`).join('');if(safrasData.length)audSafra.value=safrasData[0].id;}
+  if(audSafra){audSafra.innerHTML=safrasData.map(s=>`<option value="${s.id}">${escH(s.nome)}</option>`).join('');if(safrasData.length)audSafra.value=safrasData[0].id;}
   carregarAuditorias();
   const fsEl=el('fech-safra');
-  if(fsEl){fsEl.innerHTML=safrasData.map(s=>`<option value="${s.id}">${s.nome}</option>`).join('');if(safrasData.length)fsEl.value=safrasData[0].id;}
+  if(fsEl){fsEl.innerHTML=safrasData.map(s=>`<option value="${s.id}">${escH(s.nome)}</option>`).join('');if(safrasData.length)fsEl.value=safrasData[0].id;}
   carregarMesesFechados().then(renderFechamentoMeses);
   const slEl=el('safra-lista');
   if(slEl)slEl.innerHTML=safrasData.map(s=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
-    <span style="flex:1;font-size:13px"><b>${s.nome}</b> <span style="font-size:11px;color:var(--muted)">${s.ano_ini}–${s.ano_fim}</span></span>
+    <span style="flex:1;font-size:13px"><b>${escH(s.nome)}</b> <span style="font-size:11px;color:var(--muted)">${s.ano_ini}–${s.ano_fim}</span></span>
     <button class="btn btn-danger" style="padding:3px 10px;font-size:11px" onclick="desativarSafra(${s.id})">✕</button>
   </div>`).join('');
 }
@@ -3647,7 +3652,7 @@ function renderFechamentoMeses(){
     const f=_mesesFechados.get(m.val);
     const quando=f&&f.fechado_em?new Date(f.fechado_em).toLocaleDateString('pt-BR'):'';
     return '<div class="fech-item'+(f?' is-fechado':'')+'">'
-      +'<div><div class="fech-mes">'+m.nome+'</div>'
+      +'<div><div class="fech-mes">'+escH(m.nome)+'</div>'
       +'<div class="fech-sub">'+(f?'🔒 Fechado'+(quando?' em '+quando:'')+(f.fechado_por?' · '+f.fechado_por:''):(m.val===atual?'Mês corrente':'Em aberto'))+'</div></div>'
       +(f?'<button class="btn btn-secondary btn-sm" onclick="reabrirMes(\''+m.val+'\')">Reabrir</button>'
          :'<button class="btn btn-primary btn-sm" onclick="fecharMes(\''+m.val+'\','+safra.id+')">Fechar</button>')
@@ -3695,7 +3700,7 @@ async function previaRestauro(){
   const incluiOut=document.getElementById('rest-out').checked;
   const meses=incluiOut?[...RESTAURO_MESES,'2026-10']:RESTAURO_MESES;
   const{data:lancs,error}=await sb.from('lancamentos').select('id,gerencia_id,mes,indice_prevencao').eq('safra_id',safra.id);
-  if(error){el.innerHTML='<div class="alert alert-warn">Erro: '+error.message+'</div>';return;}
+  if(error){el.innerHTML='<div class="alert alert-warn">Erro: '+escH(error.message)+'</div>';return;}
   const plano=[],semGer=[],semLanc=[];
   for(const r of RESTAURO_2627){
     const g=estrutura.gerencias.find(g=>_normGer(g.nome)===_normGer(r.n)&&(g.unidades?.nome||'').toUpperCase()===r.u);
@@ -3724,7 +3729,7 @@ async function previaRestauro(){
       const vals=ps.map(p=>p?p.novo:null).filter(v=>v!=null);
       const ac=n=>{const v=vals.slice(0,n);return v.length?(v.reduce((s,x)=>s+x,0)/v.length):null;};
       const a6=ac(6),a7=incluiOut?ac(7):null;
-      return '<tr><td><b>'+g0.nome+'</b></td><td>'+uniTag(g0.uni)+'</td>'+ps.map(cel).join('')
+      return '<tr><td><b>'+escH(g0.nome)+'</b></td><td>'+uniTag(g0.uni)+'</td>'+ps.map(cel).join('')
         +'<td class="mono" style="font-weight:800;color:'+getColor(a6)+'">'+(a6!=null?a6.toFixed(1):'—')+'</td>'
         +(incluiOut?'<td class="mono" style="font-weight:800;color:'+getColor(a7)+'">'+(a7!=null?a7.toFixed(1):'—')+'</td>':'')+'</tr>';}).join('')
     +'</tbody></table></div>';
@@ -3762,7 +3767,7 @@ async function executarRestauro(){
   try{ if(document.getElementById('acum-safra')?.value) carregarAcumulado(); }catch(e){}
 }
 async function desativarSafra(id){if(!confirm('Desativar esta safra?'))return;await sb.from('safras').update({ativa:false}).eq('id',id);await carregarSafras();carregarConfigForm();}
-async function carregarAuditorias(){const safraId=document.getElementById('aud-safra')?.value;const wrap=document.getElementById('aud-unidades-wrap');if(!wrap)return;if(!safraId){wrap.innerHTML='<p style="color:var(--muted);font-size:13px">Selecione uma safra.</p>';return;}const{data:notas}=await sb.from('auditoria_unidade').select('*').eq('safra_id',safraId);const notaMap={};(notas||[]).forEach(n=>{notaMap[n.unidade_id]=n.nota;});wrap.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:8px">${estrutura.unidades.map(u=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px"><label style="font-size:12px;font-weight:700;color:#07583C;display:block;margin-bottom:8px">${u.nome}</label><div style="display:flex;align-items:center;gap:8px"><input type="number" id="aud-nota-${u.id}" min="0" max="100" step="0.1" value="${notaMap[u.id]??''}" placeholder="0–100" style="width:90px;padding:7px 10px;font-size:14px;font-family:'Open Sans',sans-serif"><span style="font-size:12px;color:var(--muted)">/ 100</span></div>${notaMap[u.id]!=null?'<div style="font-size:11px;color:#07583C;margin-top:6px">✅ Nota salva: <b>'+notaMap[u.id]+'</b></div>':'<div style="font-size:11px;color:var(--muted);margin-top:6px">Sem nota cadastrada</div>'}</div>`).join('')}</div>`;}
+async function carregarAuditorias(){const safraId=document.getElementById('aud-safra')?.value;const wrap=document.getElementById('aud-unidades-wrap');if(!wrap)return;if(!safraId){wrap.innerHTML='<p style="color:var(--muted);font-size:13px">Selecione uma safra.</p>';return;}const{data:notas}=await sb.from('auditoria_unidade').select('*').eq('safra_id',safraId);const notaMap={};(notas||[]).forEach(n=>{notaMap[n.unidade_id]=n.nota;});wrap.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:8px">${estrutura.unidades.map(u=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px"><label style="font-size:12px;font-weight:700;color:#07583C;display:block;margin-bottom:8px">${escH(u.nome)}</label><div style="display:flex;align-items:center;gap:8px"><input type="number" id="aud-nota-${u.id}" min="0" max="100" step="0.1" value="${notaMap[u.id]??''}" placeholder="0–100" style="width:90px;padding:7px 10px;font-size:14px;font-family:'Open Sans',sans-serif"><span style="font-size:12px;color:var(--muted)">/ 100</span></div>${notaMap[u.id]!=null?'<div style="font-size:11px;color:#07583C;margin-top:6px">✅ Nota salva: <b>'+notaMap[u.id]+'</b></div>':'<div style="font-size:11px;color:var(--muted);margin-top:6px">Sem nota cadastrada</div>'}</div>`).join('')}</div>`;}
 async function salvarAuditorias(){
   const safraId=parseInt(document.getElementById('aud-safra')?.value)||0;
   if(!safraId){alert('Selecione uma safra.');return;}
@@ -4084,7 +4089,7 @@ async function verDetalheGerencia(lancId){
     contentEl.innerHTML = html;
     window._detalheHTMLAtual = html;
   } catch(err) {
-    contentEl.innerHTML = '<div class="alert alert-warn" style="padding:20px"><b>Erro:</b> '+err.message+'</div>';
+    contentEl.innerHTML = '<div class="alert alert-warn" style="padding:20px"><b>Erro:</b> '+escH(err.message)+'</div>';
   }
 }
 
@@ -4215,9 +4220,9 @@ function gerarDetalheHTML(lanc, itens, pendencias){
       else if(tipo2 === 'binario')       val = item.sim_nao ? '✓ Sim' : '✗ Não';
       var pts  = Number(item.pontuacao) || 0;
       var corP = pts>=90 ? '#07583C' : pts>=70 ? '#A35F00' : '#DF4636';
-      var comt = item.comentario ? '<div style="font-size:11px;color:#A35F00;margin-top:2px">💬 '+item.comentario+'</div>' : '';
+      var comt = item.comentario ? '<div style="font-size:11px;color:#A35F00;margin-top:2px">💬 '+escH(item.comentario)+'</div>' : '';
       var evidCel = item.evidencia_url
-        ? '<a href="'+item.evidencia_url+'" target="_blank" style="font-size:11px;color:#07583C;text-decoration:none;background:#e8f0fe;padding:3px 8px;border-radius:12px;font-weight:600;white-space:nowrap">📎 Ver</a>'
+        ? '<a href="'+linkSeguro(item.evidencia_url)+'" target="_blank" style="font-size:11px;color:#07583C;text-decoration:none;background:#e8f0fe;padding:3px 8px;border-radius:12px;font-weight:600;white-space:nowrap">📎 Ver</a>'
         : '<span style="font-size:11px;color:#aaa">—</span>';
 
       // Lista de pessoas/ações desse indicador (se o import trouxe o detalhe).
@@ -4232,8 +4237,8 @@ function gerarDetalheHTML(lanc, itens, pendencias){
           var stTxt = p.status || '';
           var corSt = /conclu[ií]d|realizado/i.test(stTxt) ? '#07583C' : /atrasad/i.test(stTxt) ? '#DF4636' : /pendente|andamento/i.test(stTxt) ? '#A35F00' : '#888';
           return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #eef5ee;font-size:12px">'+
-            '<span>'+(p.nome||'—')+(p.cargo?' <span style="color:#999">— '+p.cargo+'</span>':'')+'</span>'+
-            '<span style="color:'+corSt+';font-weight:600;white-space:nowrap">'+(stTxt||'—')+'</span></div>';
+            '<span>'+escH(p.nome||'—')+(p.cargo?' <span style="color:#999">— '+escH(p.cargo)+'</span>':'')+'</span>'+
+            '<span style="color:'+corSt+';font-weight:600;white-space:nowrap">'+escH(stTxt||'—')+'</span></div>';
         }).join('');
         togglePessoas = '<div style="margin-top:4px">'+
           '<span onclick="var el=document.getElementById(\''+toggleId+'\');el.style.display=el.style.display===\'none\'?\'block\':\'none\';" '+
@@ -4332,9 +4337,9 @@ async function abrirImpressao(){
     const parcAUD=(aud*wAUD).toFixed(1);
     const ajCor=aj>=0?'#07583C':'#DF4636';
     return `<tr style="border-bottom:1px solid #e0f0e8">
-      <td style="padding:10px 14px;"><b style="color:#07583C;font-size:14px;">${l.gerencias?.nome||'—'}</b></td>
-      <td style="padding:10px 14px;font-size:11px;color:#07583C;">${l.gerencias?.unidades?.nome||'—'}</td>
-      <td style="padding:10px 14px;font-size:11px;color:#5a7a5a;">${l.gerencias?.diretorias?.nome||'—'}</td>
+      <td style="padding:10px 14px;"><b style="color:#07583C;font-size:14px;">${escH(l.gerencias?.nome||'—')}</b></td>
+      <td style="padding:10px 14px;font-size:11px;color:#07583C;">${escH(l.gerencias?.unidades?.nome||'—')}</td>
+      <td style="padding:10px 14px;font-size:11px;color:#5a7a5a;">${escH(l.gerencias?.diretorias?.nome||'—')}</td>
       <td style="padding:10px 14px;font-family:'Open Sans',sans-serif;font-size:14px;color:#07583C;">${pg.toFixed(1)} <span style="font-size:10px;color:#5a7a5a">×${wPG}=${parcPG}</span></td>
       <td style="padding:10px 14px;font-family:'Open Sans',sans-serif;font-size:14px;color:#07583C;">${md!=null?md.toFixed(1):'—'} <span style="font-size:10px;color:#5a7a5a">×${wMD}=${parcMD}</span></td>
       <td style="padding:10px 14px;font-family:'Open Sans',sans-serif;font-size:14px;color:#07583C;">${aud.toFixed(1)} <span style="font-size:10px;color:#5a7a5a">×${wAUD}=${parcAUD}</span></td>
@@ -4352,11 +4357,11 @@ async function abrirImpressao(){
     const linhas=itens.map(it=>{
       const pts=Number(it.pontuacao)||0;
       const corP=pts>=100?'#07583C':pts>=80?'#A35F00':'#DF4636';
-      const comt=it.comentario?'<div style="font-size:10px;color:#A35F00;margin-top:2px">💬 '+it.comentario+'</div>':'';
-      return `<tr><td style="padding:6px 10px;font-size:12px;border-bottom:1px solid #eee">${it.indicadores?.nome||'—'}${comt}</td><td style="padding:6px 10px;font-size:12px;color:#5a7a5a;border-bottom:1px solid #eee">${valorTexto(it)}</td><td style="padding:6px 10px;font-size:12px;font-weight:700;color:${corP};border-bottom:1px solid #eee;text-align:right">${pts.toFixed(1)}</td></tr>`;
+      const comt=it.comentario?'<div style="font-size:10px;color:#A35F00;margin-top:2px">💬 '+escH(it.comentario)+'</div>':'';
+      return `<tr><td style="padding:6px 10px;font-size:12px;border-bottom:1px solid #eee">${escH(it.indicadores?.nome||'—')}${comt}</td><td style="padding:6px 10px;font-size:12px;color:#5a7a5a;border-bottom:1px solid #eee">${valorTexto(it)}</td><td style="padding:6px 10px;font-size:12px;font-weight:700;color:${corP};border-bottom:1px solid #eee;text-align:right">${pts.toFixed(1)}</td></tr>`;
     }).join('');
     return `<div style="margin-top:18px;page-break-inside:avoid">
-      <div style="font-size:13px;font-weight:700;color:#07583C;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid #B3DD64">${l.gerencias?.nome||'—'} — Indicadores Preenchidos</div>
+      <div style="font-size:13px;font-weight:700;color:#07583C;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid #B3DD64">${escH(l.gerencias?.nome||'—')} — Indicadores Preenchidos</div>
       <table style="width:100%;border-collapse:collapse">
         <thead><tr style="background:#e8f5ee"><th style="padding:9px 14px;font-size:11px;font-family:'Open Sans',sans-serif;color:#07583C;text-transform:uppercase;letter-spacing:1px;font-weight:600;text-align:left">Indicador</th><th style="padding:9px 14px;font-size:11px;font-family:'Open Sans',sans-serif;color:#07583C;text-transform:uppercase;letter-spacing:1px;font-weight:600;text-align:left">Valor</th><th style="padding:9px 14px;font-size:11px;font-family:'Open Sans',sans-serif;color:#07583C;text-transform:uppercase;letter-spacing:1px;font-weight:600;text-align:right">Pontuação</th></tr></thead>
         <tbody>${linhas}</tbody>
@@ -4441,7 +4446,7 @@ function filtrarGerenciasHistorico() {
   if (!hg) return;
   const opts = estrutura.gerencias
     .filter(g => !dirId || g.diretoria_id === dirId)
-    .map(g => `<option value="${g.id}">${g.nome}${g.unidades ? ' (' + g.unidades.nome + ')' : ''}</option>`)
+    .map(g => `<option value="${g.id}">${escH(g.nome)}${g.unidades ? ' ('+escH(g.unidades.nome)+')' : ''}</option>`)
     .join('');
   hg.innerHTML = '<option value="">Todas as Gerências</option>' + opts;
 }
@@ -4451,11 +4456,11 @@ function preencherHistoricoFiltros() {
   const hd = document.getElementById('hist-diretoria');
   if (hd) {
     hd.innerHTML = '<option value="">Todas as Diretorias</option>' +
-      estrutura.diretorias.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
+      estrutura.diretorias.map(d => `<option value="${d.id}">${escH(d.nome)}</option>`).join('');
   }
   // Gerência
   const hg = document.getElementById('hist-gerencia');
-  if (hg) { hg.innerHTML = '<option value="">Todas as Gerências</option>' + estrutura.gerencias.map(g => `<option value="${g.id}">${g.nome}</option>`).join(''); }
+  if (hg) { hg.innerHTML = '<option value="">Todas as Gerências</option>' + estrutura.gerencias.map(g => `<option value="${g.id}">${escH(g.nome)}</option>`).join(''); }
   // Ano
   const ha = document.getElementById('hist-ano');
   if (ha) {
@@ -4489,10 +4494,10 @@ function preencherMesesHistorico() {
 function preencherPendenciasFiltros() {
   const pd = document.getElementById('pend-diretoria');
   if (pd) pd.innerHTML = '<option value="">Todas as Diretorias</option>' +
-    estrutura.diretorias.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
+    estrutura.diretorias.map(d => `<option value="${d.id}">${escH(d.nome)}</option>`).join('');
   const pg = document.getElementById('pend-gerencia');
   if (pg) pg.innerHTML = '<option value="">Todas as Gerências</option>' +
-    estrutura.gerencias.map(g => `<option value="${g.id}">${g.nome}</option>`).join('');
+    estrutura.gerencias.map(g => `<option value="${g.id}">${escH(g.nome)}</option>`).join('');
   const pm = document.getElementById('pend-mes');
   if (pm) {
     const nomesMes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -4508,7 +4513,7 @@ function preencherPendenciasFiltros() {
   const pi = document.getElementById('pend-indicador');
   if (pi) sb.from('indicadores').select('id,nome').eq('ativo', true).order('nome').then(({data}) => {
     pi.innerHTML = '<option value="">Todos os indicadores</option>' +
-      (data || []).map(i => `<option value="${i.id}">${i.nome}</option>`).join('');
+      (data || []).map(i => `<option value="${i.id}">${escH(i.nome)}</option>`).join('');
   });
 }
 
@@ -4518,7 +4523,7 @@ function filtrarGerenciasPendencias() {
   if (!pg) return;
   const opts = estrutura.gerencias
     .filter(g => !dirId || g.diretoria_id === dirId)
-    .map(g => `<option value="${g.id}">${g.nome}${g.unidades ? ' (' + g.unidades.nome + ')' : ''}</option>`)
+    .map(g => `<option value="${g.id}">${escH(g.nome)}${g.unidades ? ' ('+escH(g.unidades.nome)+')' : ''}</option>`)
     .join('');
   pg.innerHTML = '<option value="">Todas as Gerências</option>' + opts;
 }
@@ -4588,13 +4593,13 @@ async function carregarPendencias() {
   if (tw) tw.innerHTML = `<div style="overflow-x:auto"><table><thead><tr>
     <th>Nome</th><th>Cargo</th><th>Gerência</th><th>Diretoria</th><th>Unidade</th><th>Indicador</th><th>Status</th>
   </tr></thead><tbody>${linhas.map(p => `<tr>
-      <td style="font-weight:600">${p.nome || '—'}</td>
-      <td style="font-size:12px;color:var(--muted)">${p.cargo || '—'}</td>
-      <td>${p.gerNome || '—'}</td>
-      <td style="font-size:11px;color:var(--muted)">${p.dirNome || '—'}</td>
-      <td style="font-size:11px;color:var(--blue)">${p.uniNome || '—'}</td>
-      <td style="font-size:12px">${p.indicadores?.nome || '—'}</td>
-      <td><span class="badge" style="background:#fbe4e4;color:#DF4636">${p.status || 'Pendente'}</span></td>
+      <td style="font-weight:600">${escH(p.nome || '—')}</td>
+      <td style="font-size:12px;color:var(--muted)">${escH(p.cargo || '—')}</td>
+      <td>${escH(p.gerNome || '—')}</td>
+      <td style="font-size:11px;color:var(--muted)">${escH(p.dirNome || '—')}</td>
+      <td style="font-size:11px;color:var(--blue)">${escH(p.uniNome || '—')}</td>
+      <td style="font-size:12px">${escH(p.indicadores?.nome || '—')}</td>
+      <td><span class="badge" style="background:#fbe4e4;color:#DF4636">${escH(p.status || 'Pendente')}</span></td>
     </tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -4628,7 +4633,7 @@ async function abrirModalNaoAtingidos() {
   const naDir = document.getElementById('na-filtro-dir');
   if (naDir) {
     naDir.innerHTML = '<option value="">Todas as Diretorias</option>' +
-      estrutura.diretorias.map(d => `<option value="${d.id}">${d.nome}</option>`).join('');
+      estrutura.diretorias.map(d => `<option value="${d.id}">${escH(d.nome)}</option>`).join('');
   }
   await carregarDadosNA();
   filtrarGerenciasNA();
@@ -4974,13 +4979,13 @@ function renderConteudoSlide(s){
   if(s.tipo==='capa'){
     return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:50px;">'
       +'<div style="font-size:12px;letter-spacing:3px;color:#B3DD64;font-weight:700;margin-bottom:20px;font-family:\'Open Sans\',sans-serif;">VIDAS — ÍNDICE DE PREVENÇÃO</div>'
-      +'<div style="font-size:34px;font-weight:800;color:#07583C;line-height:1.25;max-width:720px;">'+(s.titulo||'')+'</div>'
+      +'<div style="font-size:34px;font-weight:800;color:#07583C;line-height:1.25;max-width:720px;">'+escH(s.titulo||'')+'</div>'
       +(s.subtitulo?'<div style="font-size:16px;color:#5a7a5a;margin-top:18px;max-width:600px;">'+s.subtitulo+'</div>':'')
       +'</div>';
   }
   if(s.tipo==='farol'){
     return '<div style="padding:40px 48px;height:100%;display:flex;flex-direction:column;">'
-      +'<div style="font-size:22px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:12px;margin-bottom:6px;">'+(s.titulo||'')+'</div>'
+      +'<div style="font-size:22px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:12px;margin-bottom:6px;">'+escH(s.titulo||'')+'</div>'
       +'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:16px;">'+(s.subtitulo||'')+'</div>'
       +'<div style="flex:1;overflow-y:auto;">'+(s.tabelaHTML||'')+'</div>'
       +'</div>';
@@ -4991,9 +4996,9 @@ function renderConteudoSlide(s){
       ? '<table style="width:100%;border-collapse:collapse;margin-top:8px;">'
         + '<thead><tr style="border-bottom:2px solid #e0f0e8;"><th style="text-align:left;padding:6px 8px;font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;text-transform:uppercase;">Nome</th><th style="text-align:left;padding:6px 8px;font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;text-transform:uppercase;">Cargo</th><th style="text-align:left;padding:6px 8px;font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;text-transform:uppercase;">Status</th></tr></thead>'
         + '<tbody>' + pends.map(p =>
-            '<tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:6px 8px;font-size:12.5px;">'+(p.nome||'—')+'</td>'
-            + '<td style="padding:6px 8px;font-size:12px;color:#5a7a5a;">'+(p.cargo||'—')+'</td>'
-            + '<td style="padding:6px 8px;"><span style="font-size:10.5px;font-weight:700;color:#A35F00;background:#fef3e0;padding:2px 8px;border-radius:12px;">'+(p.status||'—')+'</span></td></tr>'
+            '<tr style="border-bottom:1px solid #f0f0f0;"><td style="padding:6px 8px;font-size:12.5px;">'+escH(p.nome||'—')+'</td>'
+            + '<td style="padding:6px 8px;font-size:12px;color:#5a7a5a;">'+escH(p.cargo||'—')+'</td>'
+            + '<td style="padding:6px 8px;"><span style="font-size:10.5px;font-weight:700;color:#A35F00;background:#fef3e0;padding:2px 8px;border-radius:12px;">'+escH(p.status||'—')+'</span></td></tr>'
           ).join('') + '</tbody></table>'
       : '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;color:#5a7a5a;padding:30px 0;"><div style="font-size:15px;font-weight:700;">Sem detalhe por pessoa/ação pra esse indicador</div></div>';
     return '<div style="padding:36px 44px;height:100%;display:flex;flex-direction:column;overflow-y:auto;">'
@@ -5004,13 +5009,13 @@ function renderConteudoSlide(s){
         +'<div><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">PONTOS PERDIDOS</div><div style="font-size:20px;font-weight:800;color:#DF4636;">-'+(s.perdaLabel||'')+'</div></div>'
         +'<div><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">PENDENTES</div><div style="font-size:20px;font-weight:800;color:#A35F00;">'+pends.length+'</div></div>'
       +'</div>'
-      +(s.comentario?'<div style="margin-bottom:8px;"><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">COMENTÁRIO</div><div style="font-size:13px;color:#1a2e1a;margin-top:2px;line-height:1.4;">'+s.comentario+'</div></div>':'')
+      +(s.comentario?'<div style="margin-bottom:8px;"><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">COMENTÁRIO</div><div style="font-size:13px;color:#1a2e1a;margin-top:2px;line-height:1.4;">'+escH(s.comentario)+'</div></div>':'')
       +listaHTML
       +'</div>';
   }
   const bullets=(s.bullets||[]).map(b=>'<li style="margin-bottom:14px;font-size:17px;line-height:1.5;color:#1a2e1a;">'+b+'</li>').join('');
   return '<div style="padding:44px 54px;height:100%;display:flex;flex-direction:column;">'
-    +'<div style="font-size:24px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:14px;margin-bottom:6px;">'+(s.titulo||'')+'</div>'
+    +'<div style="font-size:24px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:14px;margin-bottom:6px;">'+escH(s.titulo||'')+'</div>'
     +(s.subtitulo?'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:18px;">'+s.subtitulo+'</div>':'<div style="margin-bottom:18px;"></div>')
     +'<ul style="flex:1;overflow-y:auto;padding-left:22px;margin:0;">'+bullets+'</ul>'
     +'</div>';
@@ -5180,7 +5185,7 @@ function filtrarGerenciasNA() {
   if (!naGer) return;
   const opts = estrutura.gerencias
     .filter(g => !dirId || g.diretoria_id === dirId)
-    .map(g => `<option value="${g.id}">${g.nome}${g.unidades ? ' (' + g.unidades.nome + ')' : ''}</option>`)
+    .map(g => `<option value="${g.id}">${escH(g.nome)}${g.unidades ? ' ('+escH(g.unidades.nome)+')' : ''}</option>`)
     .join('');
   naGer.innerHTML = '<option value="">Todas as Gerências</option>' + opts;
 }
@@ -5388,12 +5393,12 @@ function renderModalNA() {
       const corItemPerda = item.perdaPont >= 5 ? '#DF4636' : item.perdaPont >= 1 ? '#A35F00' : '#888';
       const pontPct = item.pont.toFixed(1);
       const perdaDisplay = item.perdaPont > 0 ? `-${item.perdaPont.toFixed(2)} pts` : '0 pts';
-      const comentHTML = item.comentario ? `<div style="font-size:11px;color:#A35F00;margin-top:3px;">💬 ${item.comentario}</div>` : '';
+      const comentHTML = item.comentario ? `<div style="font-size:11px;color:#A35F00;margin-top:3px;">💬 ${escH(item.comentario)}</div>` : '';
       const pends = item.pendencias || [];
       const pendHTML = pends.length
         ? `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
              <span style="font-size:11px;color:#A35F00;background:#fef3e0;padding:4px 9px;border-radius:14px;font-weight:600;white-space:nowrap;">⚠️ ${pends.length} pendente(s)</span>
-             <div style="font-size:10.5px;color:#5a7a5a;max-width:220px;text-align:left;">${pends.slice(0,3).map(p=>p.nome).join(', ')}${pends.length>3?' +'+(pends.length-3):''}</div>
+             <div style="font-size:10.5px;color:#5a7a5a;max-width:220px;text-align:left;">${pends.slice(0,3).map(p=>escH(p.nome)).join(', ')}${pends.length>3?' +'+(pends.length-3):''}</div>
            </div>`
         : `<span style="font-size:11px;color:#5a7a5a;background:#f0f5f0;padding:4px 9px;border-radius:14px;font-weight:600;">— sem pendência de nome</span>`;
       return `
@@ -5413,8 +5418,8 @@ function renderModalNA() {
         <!-- Header da gerência -->
         <div style="background:linear-gradient(90deg,#07583C 0%,#0a7a54 100%);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
           <div>
-            <div style="font-size:17px;font-weight:800;color:#fff;">${g.gerencia}</div>
-            <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px;font-family:'Open Sans',sans-serif;">${g.unidade} · ${g.diretoria} · ${fmtMes(g.mes)}</div>
+            <div style="font-size:17px;font-weight:800;color:#fff;">${escH(g.gerencia)}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:2px;font-family:'Open Sans',sans-serif;">${escH(g.unidade)} · ${escH(g.diretoria)} · ${fmtMes(g.mes)}</div>
           </div>
           <div style="display:flex;gap:24px;align-items:center;">
             <!-- Pontuação da gerência -->
@@ -6023,9 +6028,9 @@ async function mostrarPreviaImportacaoV2(prontos, nomeArquivo, familiaIndicadore
   const linhasHtml = prontos.map(g => {
     const pct = g.previsto > 0 ? Math.min((g.realizado / g.previsto) * 100, 100) : (g.realizado === 0 ? 100 : 0);
     return `<tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.gerNome}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.gerNome)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.mes}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.nomeIndicador}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.nomeIndicador)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${pct.toFixed(1)}%</td>
@@ -6036,7 +6041,7 @@ async function mostrarPreviaImportacaoV2(prontos, nomeArquivo, familiaIndicadore
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:800px;width:90%;max-height:80vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia da importação — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia da importação — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} lançamento(s) de indicador serão gravados/atualizados. Nada foi salvo ainda.</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f5f5f5">
@@ -6359,9 +6364,9 @@ async function mostrarPreviaImportacaoObsV2(prontos, nomeArquivo) {
   const linhasHtml = prontos.map(g => {
     const pct = g.previsto > 0 ? Math.min((g.realizado / g.previsto) * 100, 100) : (g.realizado === 0 ? 100 : 0);
     return `<tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.gerNome}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.gerNome)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.mes}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.nomeIndicador}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.nomeIndicador)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${pct.toFixed(1)}%</td>
@@ -6372,7 +6377,7 @@ async function mostrarPreviaImportacaoObsV2(prontos, nomeArquivo) {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:800px;width:90%;max-height:80vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia da importação (Observações) — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia da importação (Observações) — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} lançamento(s) de indicador serão gravados/atualizados. Nada foi salvo ainda.</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f5f5f5">
@@ -6714,9 +6719,9 @@ async function mostrarPreviaImportacaoPAV2(prontos, nomeArquivo) {
   const linhasHtml = prontos.map(g => {
     const pct = g.previsto > 0 ? Math.min((g.realizado / g.previsto) * 100, 100) : (g.realizado === 0 ? 100 : 0);
     return `<tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.gerNome}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.gerNome)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.mes}</td>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.nomeIndicador}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.nomeIndicador)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center;font-weight:600">${pct.toFixed(1)}%</td>
@@ -6727,7 +6732,7 @@ async function mostrarPreviaImportacaoPAV2(prontos, nomeArquivo) {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:800px;width:90%;max-height:80vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia da importação (Plano de Ação) — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia da importação (Plano de Ação) — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} lançamento(s) de indicador serão gravados/atualizados. Previsto = total de planos; Realizado = não Atrasados. Nada foi salvo ainda.</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f5f5f5">
@@ -7064,7 +7069,7 @@ async function mostrarPreviaImportacaoSimuladosV2(prontos, nomeArquivo) {
   const linhasHtml = prontos.map(g => {
     const pct = g.previsto > 0 ? Math.min((g.realizado / g.previsto) * 100, 100) : (g.realizado === 0 ? 100 : 0);
     return `<tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.gerNome}</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.gerNome)}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.mes}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.previsto}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.realizado}</td>
@@ -7076,7 +7081,7 @@ async function mostrarPreviaImportacaoSimuladosV2(prontos, nomeArquivo) {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:800px;width:90%;max-height:80vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia da importação (Simulados) — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia da importação (Simulados) — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} lançamento(s) de gerência serão gravados/atualizados. Cada gerência da diretoria recebe o valor cheio. Nada foi salvo ainda.</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f5f5f5">
@@ -7368,7 +7373,7 @@ function escolherSafraMesCoaching(safras) {
         <div style="margin-bottom:12px">
           <label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Safra</label>
           <select id="sel-safra-coach" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ccc">
-            ${safras.map(s => `<option value="${s.id}">${s.nome}</option>`).join('')}
+            ${safras.map(s => `<option value="${s.id}">${escH(s.nome)}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -7414,7 +7419,7 @@ async function mostrarPreviaImportacaoCoaching(prontos, nomeArquivo, escolha, in
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:900px;width:90%;max-height:80vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia da importação (Coaching Liderança) — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia da importação (Coaching Liderança) — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} gerência(s) → ${prontos.length * 2} lançamento(s) de indicador serão gravados/atualizados no mês ${escolha.mes}. Nada foi salvo ainda.</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f5f5f5">
@@ -7691,7 +7696,7 @@ function escolherSafraMesFechamento() {
         <div style="margin-bottom:12px">
           <label style="display:block;font-size:12px;color:#666;margin-bottom:4px">Safra</label>
           <select id="sel-safra-fech" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ccc">
-            ${(safras || []).map(s => `<option value="${s.id}">${s.nome}</option>`).join('')}
+            ${(safras || []).map(s => `<option value="${s.id}">${escH(s.nome)}</option>`).join('')}
           </select>
         </div>
         <div>
@@ -7735,7 +7740,7 @@ async function mostrarPreviaFechamentoMensal(prontos, nomeArquivo, escolha, gere
     const delta = (pgPlan != null && pgCalc != null) ? Math.abs(pgPlan - pgCalc) : null;
     const corDelta = delta == null ? '#888' : (delta > 0.5 ? '#c0392b' : '#2e7d32');
     return `<tr>
-      <td style="padding:6px 10px;border-bottom:1px solid #eee">${g.gerNome} (${g.unidade})</td>
+      <td style="padding:6px 10px;border-bottom:1px solid #eee">${escH(g.gerNome)} (${escH(g.unidade)})</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.itens.length}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${g.ajuste >= 0 ? '+' : ''}${g.ajuste}</td>
       <td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:center">${pgPlan != null ? pgPlan.toFixed(1) : '—'}</td>
@@ -7749,7 +7754,7 @@ async function mostrarPreviaFechamentoMensal(prontos, nomeArquivo, escolha, gere
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:10px;max-width:900px;width:90%;max-height:85vh;overflow:auto;padding:24px;">
-      <h3 style="margin:0 0 4px">Prévia do Fechamento Mensal — ${nomeArquivo}</h3>
+      <h3 style="margin:0 0 4px">Prévia do Fechamento Mensal — ${escH(nomeArquivo)}</h3>
       <p style="color:#666;font-size:13px;margin:0 0 16px">${prontos.length} gerência(s), ${totalItens} lançamento(s) de indicador, mês ${escolha.mes}. A coluna "PG sistema" é a pontuação que o sistema vai calcular com os pesos atuais — compare com "PG planilha" antes de confirmar. Nada foi salvo ainda.</p>
       ${avisosHtml}
       <table style="width:100%;border-collapse:collapse;font-size:13px">

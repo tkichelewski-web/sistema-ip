@@ -2228,7 +2228,7 @@ function renderListaGerDash() {
   lista.innerHTML = _dashGerListaAtual.map(g => {
     const lbl = `${g.nome}${g.unidades ? ' (' + g.unidades.nome + ')' : ''}`;
     const checked = _dashGerSelecionadas.has(g.id) ? 'checked' : '';
-    return `<label><input type="checkbox" value="${g.id}" ${checked} onchange="onDashGerCheck(${g.id},this.checked)"> ${lbl}</label>`;
+    return `<label><input type="checkbox" value="${g.id}" ${checked} onchange="onDashGerCheck(${g.id},this.checked)"> ${escH(lbl)}</label>`;
   }).join('');
 }
 
@@ -2284,7 +2284,7 @@ function filtrarGerencias(){
   const dirId=parseInt(document.getElementById('sel-diretoria')?.value)||0;
   const gers=dirId?estrutura.gerencias.filter(g=>g.diretoria_id===dirId):[];
   const sg=document.getElementById('sel-gerencia');
-  if(sg){sg.innerHTML='<option value="">— Selecione —</option>'+gers.map(g=>`<option value="${g.id}" data-uni="${g.unidade_id}">${escH(g.nome)}${g.unidades?' — '+g.unidades.nome:''}</option>`).join('');}
+  if(sg){sg.innerHTML='<option value="">— Selecione —</option>'+gers.map(g=>`<option value="${g.id}" data-uni="${g.unidade_id}">${escH(g.nome)}${g.unidades?' — '+escH(g.unidades.nome):''}</option>`).join('');}
   calcPreview();
 }
 
@@ -2359,7 +2359,7 @@ function renderStatusEvidencia(indId){
       +'<button type="button" onclick="removerEvidenciaPendente('+indId+')" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:10px">✕</button>';
   } else if(exist){
     wrap.innerHTML=btnAnexar
-      +'<a href="'+exist.url+'" target="_blank" style="font-size:10px;color:#07583C;text-decoration:underline">📄 '+escH(exist.nome)+'</a>'
+      +'<a href="'+linkSeguro(exist.url)+'" target="_blank" style="font-size:10px;color:#07583C;text-decoration:underline">📄 '+escH(exist.nome)+'</a>'
       +'<button type="button" onclick="marcarRemoverEvidenciaExistente('+indId+')" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:10px">✕</button>';
   } else {
     wrap.innerHTML=btnAnexar;
@@ -4129,12 +4129,12 @@ function gerarDetalheHTML(lanc, itens, pendencias){
   h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px">';
   h += '<div style="background:#f0f9f0;border-radius:10px;padding:14px;border-left:4px solid #07583C">';
   h += '<div style="font-size:11px;color:#5a7a5a;font-weight:600;margin-bottom:4px">GERÊNCIA</div>';
-  h += '<div style="font-size:15px;font-weight:800;color:#07583C">'+gerNome+'</div>';
-  h += '<div style="font-size:11px;color:#5a7a5a">'+dirNome+' · '+uniNome+'</div></div>';
+  h += '<div style="font-size:15px;font-weight:800;color:#07583C">'+escH(gerNome)+'</div>';
+  h += '<div style="font-size:11px;color:#5a7a5a">'+escH(dirNome)+' · '+escH(uniNome)+'</div></div>';
   h += '<div style="background:#f0f9f0;border-radius:10px;padding:14px;border-left:4px solid #07583C">';
   h += '<div style="font-size:11px;color:#5a7a5a;font-weight:600;margin-bottom:4px">PERÍODO</div>';
-  h += '<div style="font-size:15px;font-weight:800;color:#07583C">'+periodo+'</div>';
-  h += '<div style="font-size:11px;color:#5a7a5a">'+safraNome+'</div></div>';
+  h += '<div style="font-size:15px;font-weight:800;color:#07583C">'+escH(periodo)+'</div>';
+  h += '<div style="font-size:11px;color:#5a7a5a">'+escH(safraNome)+'</div></div>';
   h += '<div style="background:'+cor+'18;border-radius:10px;padding:14px;border-left:4px solid '+cor+'">';
   h += '<div style="font-size:11px;color:#5a7a5a;font-weight:600;margin-bottom:4px">ÍNDICE DE PREVENÇÃO</div>';
   h += '<div style="font-size:32px;font-weight:800;color:'+cor+'">'+ip.toFixed(1)+'</div>';
@@ -4249,7 +4249,7 @@ function gerarDetalheHTML(lanc, itens, pendencias){
       }
 
       h += '<tr>';
-      h += '<td style="padding:8px 12px;font-size:13px;border-bottom:1px solid #e0f0e8">'+(ind.nome||'—')+comt+'</td>';
+      h += '<td style="padding:8px 12px;font-size:13px;border-bottom:1px solid #e0f0e8">'+escH(ind.nome||'—')+comt+'</td>';
       h += '<td style="padding:8px 12px;font-size:13px;border-bottom:1px solid #e0f0e8;color:#5a7a5a">'+val+togglePessoas+'</td>';
       h += '<td style="padding:8px 12px;font-size:13px;border-bottom:1px solid #e0f0e8;text-align:center">'+evidCel+'</td>';
       h += '<td style="padding:8px 12px;font-size:13px;font-weight:700;border-bottom:1px solid #e0f0e8;text-align:right;color:'+corP+'">'+pts.toFixed(1)+'</td>';
@@ -4261,7 +4261,7 @@ function gerarDetalheHTML(lanc, itens, pendencias){
   // ── Rodapé ──
   h += '<div style="background:#f4f6f4;border-radius:8px;padding:12px;font-size:13px;color:#5a7a5a">';
   h += '<b>IP Acumulado:</b> '+acum;
-  if(obsLimpa) h += '&nbsp;|&nbsp;<b>Obs:</b> '+obsLimpa;
+  if(obsLimpa) h += '&nbsp;|&nbsp;<b>Obs:</b> '+escH(obsLimpa);
   h += '</div>';
 
   return h;
@@ -4947,7 +4947,7 @@ async function montarSlidesFarol(gerenciasResumo){
         const st=corFarolStatus(pct);
         return '<td style="padding:8px 10px;text-align:center;"><span title="'+pct.toFixed(0)+'%" style="display:inline-block;width:22px;height:22px;border-radius:50%;background:'+st.cor+';color:#fff;font-size:10px;font-weight:800;line-height:22px;">'+Math.round(pct)+'</span></td>';
       }).join('');
-      return '<tr><td style="padding:8px 10px;font-size:13px;color:#1a2e1a;white-space:nowrap;">'+l.indicador+'</td>'+cels+'</tr>';
+      return '<tr><td style="padding:8px 10px;font-size:13px;color:#1a2e1a;white-space:nowrap;">'+escH(l.indicador)+'</td>'+cels+'</tr>';
     }).join('');
 
     const tabelaHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
@@ -4980,13 +4980,13 @@ function renderConteudoSlide(s){
     return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:50px;">'
       +'<div style="font-size:12px;letter-spacing:3px;color:#B3DD64;font-weight:700;margin-bottom:20px;font-family:\'Open Sans\',sans-serif;">VIDAS — ÍNDICE DE PREVENÇÃO</div>'
       +'<div style="font-size:34px;font-weight:800;color:#07583C;line-height:1.25;max-width:720px;">'+escH(s.titulo||'')+'</div>'
-      +(s.subtitulo?'<div style="font-size:16px;color:#5a7a5a;margin-top:18px;max-width:600px;">'+s.subtitulo+'</div>':'')
+      +(s.subtitulo?'<div style="font-size:16px;color:#5a7a5a;margin-top:18px;max-width:600px;">'+escH(s.subtitulo)+'</div>':'')
       +'</div>';
   }
   if(s.tipo==='farol'){
     return '<div style="padding:40px 48px;height:100%;display:flex;flex-direction:column;">'
       +'<div style="font-size:22px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:12px;margin-bottom:6px;">'+escH(s.titulo||'')+'</div>'
-      +'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:16px;">'+(s.subtitulo||'')+'</div>'
+      +'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:16px;">'+escH(s.subtitulo||'')+'</div>'
       +'<div style="flex:1;overflow-y:auto;">'+(s.tabelaHTML||'')+'</div>'
       +'</div>';
   }
@@ -5002,8 +5002,8 @@ function renderConteudoSlide(s){
           ).join('') + '</tbody></table>'
       : '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;color:#5a7a5a;padding:30px 0;"><div style="font-size:15px;font-weight:700;">Sem detalhe por pessoa/ação pra esse indicador</div></div>';
     return '<div style="padding:36px 44px;height:100%;display:flex;flex-direction:column;overflow-y:auto;">'
-      +'<div style="font-size:11px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;text-transform:uppercase;letter-spacing:1px;">'+(s.gerenciaLabel||'')+'</div>'
-      +'<div style="font-size:22px;font-weight:800;color:#07583C;margin-top:6px;margin-bottom:14px;">'+(s.indicador||'')+'</div>'
+      +'<div style="font-size:11px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;text-transform:uppercase;letter-spacing:1px;">'+escH(s.gerenciaLabel||'')+'</div>'
+      +'<div style="font-size:22px;font-weight:800;color:#07583C;margin-top:6px;margin-bottom:14px;">'+escH(s.indicador||'')+'</div>'
       +'<div style="display:flex;gap:28px;margin-bottom:8px;">'
         +'<div><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">% ATINGIDO</div><div style="font-size:24px;font-weight:800;color:'+(s.corPct||'#DF4636')+';">'+(s.pctLabel||'')+'</div></div>'
         +'<div><div style="font-size:10px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;">PONTOS PERDIDOS</div><div style="font-size:20px;font-weight:800;color:#DF4636;">-'+(s.perdaLabel||'')+'</div></div>'
@@ -5013,10 +5013,10 @@ function renderConteudoSlide(s){
       +listaHTML
       +'</div>';
   }
-  const bullets=(s.bullets||[]).map(b=>'<li style="margin-bottom:14px;font-size:17px;line-height:1.5;color:#1a2e1a;">'+b+'</li>').join('');
+  const bullets=(s.bullets||[]).map(b=>'<li style="margin-bottom:14px;font-size:17px;line-height:1.5;color:#1a2e1a;">'+escH(b)+'</li>').join('');
   return '<div style="padding:44px 54px;height:100%;display:flex;flex-direction:column;">'
     +'<div style="font-size:24px;font-weight:800;color:#07583C;border-bottom:3px solid #B3DD64;padding-bottom:14px;margin-bottom:6px;">'+escH(s.titulo||'')+'</div>'
-    +(s.subtitulo?'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:18px;">'+s.subtitulo+'</div>':'<div style="margin-bottom:18px;"></div>')
+    +(s.subtitulo?'<div style="font-size:12px;color:#5a7a5a;font-family:\'Open Sans\',sans-serif;margin-bottom:18px;">'+escH(s.subtitulo)+'</div>':'<div style="margin-bottom:18px;"></div>')
     +'<ul style="flex:1;overflow-y:auto;padding-left:22px;margin:0;">'+bullets+'</ul>'
     +'</div>';
 }
@@ -5403,7 +5403,7 @@ function renderModalNA() {
         : `<span style="font-size:11px;color:#5a7a5a;background:#f0f5f0;padding:4px 9px;border-radius:14px;font-weight:600;">— sem pendência de nome</span>`;
       return `
         <tr style="border-bottom:1px solid #f0f0f0;">
-          <td style="padding:10px 14px;font-size:14px;color:#1a2e1a;max-width:280px;">${item.indicador}${comentHTML}</td>
+          <td style="padding:10px 14px;font-size:14px;color:#1a2e1a;max-width:280px;">${escH(item.indicador)}${comentHTML}</td>
           <td style="padding:10px 14px;font-size:14px;">${fmtValor(item)}</td>
           <td style="padding:10px 14px;text-align:center;">${pendHTML}</td>
           <td style="padding:10px 14px;text-align:right;">
